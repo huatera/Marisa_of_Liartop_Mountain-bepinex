@@ -1,0 +1,10 @@
+# Build outputs / IDE caches
+**/bin/
+**/obj/
+**/.vs/
+.vs/
+*.user
+*.suo
+
+# Local game/framework reference assemblies: do not commit third-party or game binaries
+**/Libs/*.dll

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang=zh-CN><head><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>魔理沙 · Pele Debug Console</title>
+<style>
+:root{color-scheme:dark;--bg:#101517;--surface:#191f22;--raised:#222b2f;--line:#303b40;--text:#e6edeb;--muted:#98aaa9;--accent:#99d8bd;--gold:#e1c592;--red:#efb1aa;--mono:Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 'Segoe UI','Microsoft YaHei',system-ui,sans-serif}
+button,input,select{font:inherit;min-height:40px;border:1px solid var(--line);border-radius:8px}
+button{padding:8px 13px;background:var(--raised);color:var(--text);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{background:#2e3f3f;border-color:#739b8f}
+button:active{background:#354c44}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+input,select{min-width:0;background:#12191c;color:var(--text);padding:8px 12px}
+input::placeholder{color:#829391}
+input:focus,select:focus{border-color:var(--accent)}
+button.primary{background:#9cd9be;border-color:#9cd9be;color:#14291f;font-weight:650}
+button.primary:hover{background:#bbe7d2;border-color:#bbe7d2}
+button.danger{background:#472d2c;border-color:#6b4540;color:#ffd1c7}
+button.danger:hover{background:#603b36;border-color:#bd7b70}
+button.subtle{background:transparent;color:var(--muted)}
+h1,h2,p{margin:0}
+h1{font-size:25px;font-weight:650;letter-spacing:.02em;line-height:1.35}
+h2{font-size:16px;font-weight:650}
+.shell{max-width:1320px;margin:auto;padding:32px 28px 20px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 0 26px}
+.brand{display:flex;align-items:center;gap:16px}
+.brand-mark{display:grid;place-items:center;flex:0 0 52px;height:52px;background:#23372f;border:1px solid #3c574b;border-radius:14px;font-size:29px;color:var(--accent)}
+.eyebrow{margin-bottom:5px;color:var(--muted);font:11px/1.5 var(--mono);letter-spacing:.14em}
+.subtitle{margin-top:5px;color:var(--muted);font-size:12px}
+.status{display:inline-flex;align-items:center;gap:8px;flex-shrink:0;padding:7px 12px;background:#20292a;border:1px solid var(--line);border-radius:24px;color:var(--muted);font-size:12px}
+.status::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.status.ok{background:#1e3028;border-color:#354f40;color:var(--accent)}
+.status.err{background:#352626;border-color:#60423c;color:var(--red)}
+.quick-grid{display:grid;grid-template-columns:1.2fr 1fr 1.1fr;gap:16px;margin-bottom:22px}
+.card,.panel{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card{padding:19px 20px}
+.card-head{display:flex;align-items:center;gap:10px;margin-bottom:5px}
+.card-icon{color:var(--accent);font:12px var(--mono)}
+.card-note{color:var(--muted);font-size:12px;margin-bottom:16px}
+.quick-bar{display:flex;flex-wrap:wrap;gap:8px}
+.quick-bar button{font-size:13px}
+.secondary-actions{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.suspect-panel{margin-bottom:22px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.suspect-panel summary{padding:13px 18px;color:var(--muted);cursor:pointer;font-size:13px}
+.suspect-panel summary:hover{color:var(--text)}
+.suspect-panel summary .count{margin-left:8px;color:var(--gold);background:#332e24;border-color:#504532}
+.suspect-content{padding:0 18px 16px}
+.suspect-content p{margin-bottom:12px;color:var(--muted);font-size:12px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+.panel-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 20px;border-bottom:1px solid var(--line);min-height:75px}
+.method-header{flex-wrap:wrap}
+.type-toggle{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;color:var(--muted);font-size:12px;cursor:pointer}
+.type-toggle input{appearance:none;position:relative;flex:0 0 34px;width:34px;height:20px;min-height:0;padding:0;margin:0;border:1px solid #53615e;border-radius:20px;background:#283532;cursor:pointer}
+.type-toggle input::before{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#b7c4bf;transition:transform .15s}
+.type-toggle input:checked{background:#83c6a4;border-color:#83c6a4}
+.type-toggle input:checked::before{transform:translateX(14px);background:#152c20}
+.panel-title{display:flex;align-items:center;gap:10px}
+.count{font:12px var(--mono);color:var(--accent);background:#263b33;border:1px solid #3c5248;border-radius:5px;padding:2px 7px}
+.panel-header p{font-size:12px;color:var(--muted);margin-top:3px}
+.panel-header button{min-height:34px;padding:5px 11px;font-size:12px}
+.toolbar{display:grid;grid-template-columns:125px minmax(0,1fr) auto;gap:9px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.toolbar input,.toolbar select,.toolbar button{font-size:13px}
+#methods{height:420px;overflow:auto;padding:6px;scrollbar-gutter:stable}
+.meth{padding:12px 11px;border-bottom:1px solid #2a3438;border-radius:5px;cursor:pointer;color:#c6d4d2;font:12px/1.75 var(--mono);overflow-wrap:anywhere}
+.meth:last-child{border-bottom:0}
+.meth:hover{background:#243632;color:#dbf3e8}
+.meth.has-ret{color:var(--gold)}
+.params{margin:0 5px 8px;padding:14px;background:#121a1c;border:1px solid #354740;border-radius:8px}
+.params>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,1fr);gap:10px;align-items:center;margin-bottom:9px}
+.params label{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.params input{width:100%;font:12px var(--mono)}
+.params button{margin-top:3px;background:#2e493d;border-color:#527660;color:#c8f0d8}
+#log{height:489px;overflow:auto;padding:16px 18px;background:#131a1c;font:12px/1.9 var(--mono);overflow-wrap:anywhere;scrollbar-gutter:stable}
+#log>div{padding:4px 0;border-bottom:1px solid #212d2f}
+#log:empty::before{content:'操作结果会显示在这里。';display:block;padding-top:22px;color:var(--muted)}
+#methods:empty::before{content:'暂无方法，请检查游戏连接或调整筛选条件。';display:block;padding:28px 16px;color:var(--muted);font-size:13px}
+.log-ok{color:#a3d5bb}
+.log-err{color:var(--red)}
+.footer{display:flex;justify-content:space-between;gap:12px;margin-top:18px;color:#80928f;font-size:11px}
+kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:4px;padding:2px 5px;color:#b8c7c4}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#40534e;border:2px solid var(--surface);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+@media(min-width:1500px){.shell{padding-top:45px}}
+@media(max-width:1050px){.quick-grid{grid-template-columns:1fr 1fr}.card:first-child{grid-column:1/-1}.workspace{grid-template-columns:1fr}.toolbar{grid-template-columns:150px minmax(0,1fr) auto}#log{height:280px}}
+@media(max-width:600px){.shell{padding:20px 14px}.topbar{align-items:flex-start;flex-direction:column;gap:14px;padding-bottom:20px}.brand{gap:12px}.brand-mark{flex-basis:44px;height:44px;font-size:25px}h1{font-size:21px}.eyebrow{font-size:9px;letter-spacing:.1em}.quick-grid{grid-template-columns:1fr;gap:12px}.card:first-child{grid-column:auto}.card{padding:16px}.workspace{gap:14px}.panel-header{padding:14px 16px}.toolbar{grid-template-columns:minmax(0,1fr) auto;padding:12px}.toolbar input{grid-row:1;grid-column:1/-1}.toolbar select{grid-row:2}.toolbar button{grid-row:2}.footer{flex-direction:column;gap:5px}#methods{height:360px}#log{height:280px}.params>div{grid-template-columns:1fr;gap:4px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style></head><body>
+<main class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">⚄</div>
+      <div><p class="eyebrow">MARISA OF LIARTOP MOUNTAIN</p><h1>魔理沙 · 调试控制台</h1><p class="subtitle">Pele Debug Console / 胡言山的魔理沙</p></div>
+    </div>
+    <span id="pspStatus" class="status" role="status">正在连接游戏</span>
+  </header>
+  <section class="quick-grid" aria-label="快捷操作">
+    <article class="card">
+      <div class="card-head"><span class="card-icon" aria-hidden="true">01 /</span><h2>常用属性</h2></div>
+      <p class="card-note">少量增加经验、攻击与生命上限。</p>
+      <div class="quick-bar">
+        <button onclick="quick('SetCliant_AddExp',10)">+Exp 10</button>
+        <button onclick="quick('SetCliant_AddAtk',4)">+Atk 4</button>
+        <button onclick="quick('SetCliant_AddAtk',20)">+Atk 20</button>
+        <button onclick="quick('SetCliant_AddMaxHP',10)">+MaxHP 10</button>
+        <button onclick="quick('SetCliant_AddMaxHP',50)">+MaxHP 50</button>
+      </div>
+      <div class="quick-bar secondary-actions">
+        <button class="subtle" onclick="quick('GetClient_GetPlayerATK')">读ATK</button>
+        <button class="subtle" onclick="quick('GetClient_GetPlayerCP')">读CP</button>
+        <button onclick="loadInventory()">📦 查看库存</button>
+      </div>
+    </article>
+    <article class="card">
+      <div class="card-head"><span class="card-icon" aria-hidden="true">02 /</span><h2>战斗增强</h2></div>
+      <p class="card-note">大幅提高属性，或一键应用组合增强。</p>
+      <div class="quick-bar">
+        <button class="danger" onclick="quick('SetCliant_AddAtk',999)">+Atk 999</button>
+        <button class="danger" onclick="quick('SetCliant_AddMaxHP',9999)">+MaxHP 9999</button>
+      </div>
+      <div class="quick-bar secondary-actions"><button class="primary" onclick="omnipotent()">⚡ 一键无双</button></div>
+    </article>
+    <article class="card">
+      <div class="card-head"><span class="card-icon" aria-hidden="true">03 /</span><h2>骰子与 CP</h2></div>
+      <p class="card-note">打开骰子操作窗口，补充冒险资源。</p>
+      <div class="quick-bar">
+        <button onclick="quick('SetClient_ShowCopyDiceWindow')">🎲 复制骰子</button>
+        <button onclick="quick('SetClient_ShowReuseDiceWindow')">♻️ 重用骰子</button>
+        <button onclick="quick('SetClient_ShowRepairDiceWindow')">🔧 修复骰子</button>
+        <button onclick="quick('SetClient_SetMaxDiceOwned',999)">📦 骰子上限999</button>
+      </div>
+      <div class="quick-bar secondary-actions"><button onclick="addCP(10)">💎 +CP 10</button></div>
+    </article>
+  </section>
+  <details class="suspect-panel">
+    <summary>疑似无用<span class="count">1</span></summary>
+    <div class="suspect-content">
+      <p>测试奖励：点击后暂未观察到效果，保留供后续排查。</p>
+      <div class="quick-bar"><button class="subtle" onclick="quick('SetClient_TestReward')">TestReward</button></div>
+    </div>
+  </details>
+  <section class="workspace" aria-label="方法与操作记录">
+    <section class="panel" aria-labelledby="methodsTitle">
+      <div class="panel-header method-header"><div><div class="panel-title"><h2 id="methodsTitle">方法浏览器</h2><span id="mcount" class="count">0</span></div><p>选择方法，展开参数后执行。</p></div><label class="type-toggle" title="将参数和返回值类型显示为中文"><input id="translateTypes" type="checkbox" role="switch">中文类型</label></div>
+      <div class="toolbar" role="search" aria-label="筛选方法">
+        <select id="catFilter" aria-label="方法分类">
+          <option value="">全部分类</option><option value="cheat">⭐ 作弊</option><option value="info">📊 信息</option><option value="dice">🎲 骰子</option><option value="battle">💥 战斗</option><option value="story">📜 剧情</option><option value="show">🎬 演出</option><option value="audio">🔊 音频</option><option value="visual">🎭 视觉</option><option value="flag">🏁 Flag</option><option value="easter">🌈 彩蛋</option><option value="suspect">❔ 疑似无用</option><option value="other">❓ 其他</option>
+        </select>
+        <input id="search" type="search" placeholder="搜索方法名称…" aria-label="搜索方法名称" autocomplete="off" spellcheck="false">
+        <button onclick="loadMethods()">刷新</button>
+      </div>
+      <div id="methods" aria-label="方法列表"></div>
+    </section>
+    <section class="panel" aria-labelledby="logTitle">
+      <div class="panel-header"><div><h2 id="logTitle">操作日志</h2><p>查看调用结果与游戏反馈。</p></div><button class="subtle" onclick="document.getElementById('log').innerHTML=''">清空</button></div>
+      <div id="log" role="log" aria-live="polite"></div>
+    </section>
+  </section>
+  <footer class="footer"><span>Pele Debug Console</span><span>游戏内控制台：<kbd>F8</kbd> 显示 / 隐藏</span></footer>
+</main>
+<script>
+const API=window.location.origin;
+let allMethods=[];
+const TYPE_STORAGE_KEY='pele.translateTypes';
+let translateTypes=false;
+try{translateTypes=localStorage.getItem(TYPE_STORAGE_KEY)==='true';}catch{}
+const typeToggle=document.getElementById('translateTypes');
+typeToggle.checked=translateTypes;
+typeToggle.addEventListener('change',()=>{
+  translateTypes=typeToggle.checked;
+  try{localStorage.setItem(TYPE_STORAGE_KEY,String(translateTypes));}catch{}
+  for(const row of document.querySelectorAll('#methods .meth')){
+    const m=row.methodEntry;
+    row.textContent=methodLabel(m);
+    const params=row.nextElementSibling;
+    if(!params||!params.classList.contains('params'))continue;
+    const labels=params.querySelectorAll('label');
+    const inputs=params.querySelectorAll('input');
+    m.params.forEach((p,i)=>{
+      labels[i].textContent=parameterLabel(m,i);
+      inputs[i].placeholder=parameterHint(m,i);
+    });
+  }
+});
+
+async function loadMethods(){
+  try{
+    const r=await fetch(API+'/api/methods');
+    allMethods=await r.json();
+    document.getElementById('mcount').textContent=allMethods.length;
+    renderMethods();
+    checkStatus();
+  }catch(e){log('加载失败: '+e,'err')}
+}
+
+const CAT_EMOJI={cheat:'⭐',info:'📊',dice:'🎲',battle:'💥',story:'📜',show:'🎬',audio:'🔊',visual:'🎭',flag:'🏁',easter:'🌈',suspect:'❔',other:'❓'};
+
+// 已确认用途的操作名称；原始方法名仍用于调用和搜索。
+const METHOD_UI={
+  SetCliant_AddAtk:{title:'添加主角的攻击力',params:['增加数值'],hints:['例如 4']},
+  SetCliant_AddExp:{title:'增加经验值',params:['增加数值'],hints:['例如 10']},
+  SetCliant_AddMaxHP:{title:'增加主角的生命上限',params:['增加数值'],hints:['例如 10']},
+  SetClient_SetMaxDiceOwned:{title:'设置骰子持有上限',params:['骰子持有上限'],hints:['例如 12']}
+};
+
+function parameterLabel(m,i){
+  return METHOD_UI[m.name]?.params[i]??`${m.params[i].name} (${typeCN(m.params[i].type)}):`;
+}
+function parameterHint(m,i){
+  return METHOD_UI[m.name]?.hints[i]??typeHint(m.params[i].type);
+}
+function rawSignature(m){
+  return m.ret+' '+m.name+'('+m.params.map(p=>p.type+' '+p.name).join(', ')+')';
+}
+
+// 类型中文名 & 输入提示
+function typeCN(t){
+  if(!translateTypes)return t;
+  const m={Int32:'数字',Single:'小数',String:'文字',Boolean:'开关',Void:'无返回'};
+  return m[t]||t;
+}
+function typeHint(t){
+  if(!translateTypes){
+    const m={Int32:'e.g. 100',Single:'e.g. 1.5',String:'text',Boolean:'true or false'};
+    return m[t]||'';
+  }
+  const m={Int32:'如 100',Single:'如 1.5',String:'文字内容',Boolean:'true 或 false'};
+  return m[t]||'';
+}
+
+function methodLabel(m){
+  if(METHOD_UI[m.name])return METHOD_UI[m.name].title;
+  const emoji=CAT_EMOJI[m.cat]||'❓';
+  const sig=emoji+' '+typeCN(m.ret)+'  '+m.name+'('+m.params.map(p=>typeCN(p.type)+' '+p.name).join(', ')+')';
+  return sig+(m.desc?' — '+m.desc:'');
+}
+
+function renderMethods(){
+  const f=document.getElementById('search').value.toLowerCase();
+  const catF=document.getElementById('catFilter').value;
+  const el=document.getElementById('methods');
+  el.innerHTML='';
+  let count=0;
+  for(const m of allMethods){
+    if(f&&![m.name,methodLabel(m),m.desc||''].some(text=>text.toLowerCase().includes(f)))continue;
+    if(catF&&m.cat!==catF)continue;
+    const d=document.createElement('div');
+    d.className='meth'+(m.ret!=='void'?' has-ret':'');
+    d.methodEntry=m;
+    d.textContent=methodLabel(m);
+    d.title=rawSignature(m);
+    d.onclick=()=>toggleParams(d,m);
+    el.appendChild(d);
+    count++;
+  }
+  document.getElementById('mcount').textContent=count+'/'+allMethods.length;
+}
+
+function toggleParams(el,m){
+  let next=el.nextElementSibling;
+  if(next&&next.classList.contains('params')){next.remove();return;}
+  const div=document.createElement('div');
+  div.className='params';
+  let html='';
+  for(let i=0;i<m.params.length;i++){
+    html+=`<div><label>${parameterLabel(m,i)}</label><input id="arg_${m.name}_${i}" value="" placeholder="${parameterHint(m,i)}"></div>`;
+  }
+  html+=`<button onclick="invoke('${m.name}',${m.params.length})">${METHOD_UI[m.name]?'应用':'Invoke'}</button>`;
+  div.innerHTML=html;
+  el.after(div);
+}
+
+async function invoke(name,argc){
+  let url=API+'/api/invoke?method='+encodeURIComponent(name);
+  for(let i=0;i<argc;i++){
+    const v=document.getElementById('arg_'+name+'_'+i)?.value||'';
+    url+='&arg'+i+'='+encodeURIComponent(v);
+  }
+  try{
+    const r=await fetch(url);
+    const j=await r.json();
+    if(j.ok)log('✓ '+name+' => '+JSON.stringify(j.result),'ok');
+    else log('✗ '+name+': '+(j.error||'unknown'),'err');
+  }catch(e){log('✗ '+name+': '+e,'err')}
+}
+
+// 骰子作弊已移除（不可行）
+
+// ⚡ 一键无双：一键堆爆所有战斗属性 + 扩骰子上限
+async function omnipotent(){
+if(!confirm('⚡ 一键无双将一次性调用：\\n  +Atk 999\\n  +MaxHP 9999\\n  +Exp 10（安全值）\\n  +CP 50\\n  骰子上限 999\\n\\n效果是永久的（除非重启游戏）。确定继续？'))return;
+const calls=[
+['SetCliant_AddAtk',999],
+['SetCliant_AddMaxHP',9999],
+['SetCliant_AddExp',10],
+// CP 通过单独的 addCP 调用
+['SetClient_SetMaxDiceOwned',999],
+];
+log('⚡ 一键无双启动！','ok');
+for(const [m,...a] of calls){
+try{
+let u=API+'/api/invoke?method='+encodeURIComponent(m);
+a.forEach((v,i)=>u+='&arg'+i+'='+encodeURIComponent(v));
+const r=await fetch(u);const j=await r.json();
+log('  ✓ '+m+'('+a.join(',')+') => '+(j.result||'ok'),'ok');
+}catch(e){log('  ✗ '+m+': '+e,'err')}
+}
+// 也加 CP
+try{ await addCP(50); }catch{}
+log('⚡ 完成！现在你打谁都疼，谁打你都不疼。骰子没的话点🎲复制骰子','ok');
+}
+
+async function addCP(val){
+try{
+const r=await fetch(API+'/api/addcp?v='+val);
+const j=await r.json();
+if(j.ok) log('💎 CP +'+j.added,'ok');
+else log('💎 CP失败: '+(j.error||''),'err');
+}catch(e){log('💎 CP失败: '+e,'err')}
+}
+
+async function quick(name,...args){
+let url=API+'/api/invoke?method='+encodeURIComponent(name);
+args.forEach((a,i)=>url+='&arg'+i+'='+encodeURIComponent(a));
+  try{
+    const r=await fetch(url);
+    const j=await r.json();
+    if(j.ok)log('✓ '+name+'('+args.join(',')+') => '+JSON.stringify(j.result),'ok');
+    else log('✗ '+name+': '+(j.error||''),'err');
+  }catch(e){log('✗ '+name+': '+e,'err')}
+}
+
+async function checkStatus(){
+  try{
+    const r=await fetch(API+'/api/status');
+    const j=await r.json();
+    const el=document.getElementById('pspStatus');
+    el.textContent=j.psp?'游戏已连接':'等待进入游戏';
+    el.className='status '+(j.psp?'ok':'err');
+  }catch{
+    const el=document.getElementById('pspStatus');
+    el.textContent='连接已断开';
+    el.className='status err';
+  }
+}
+
+function log(msg,cls){
+  const el=document.getElementById('log');
+  const d=document.createElement('div');
+  d.className='log-'+(cls||'ok');
+  d.textContent='['+new Date().toLocaleTimeString()+'] '+msg;
+  el.appendChild(d);
+  el.scrollTop=el.scrollHeight;
+}
+
+async function loadInventory(){
+try{
+const r=await fetch(API+'/api/inventory');
+const j=await r.json();
+if(j.error){log('库存错误: '+j.error,'err');return;}
+log('=== 骰子 ('+j.dices.length+') ===','ok');
+for(const d of j.dices) log('  '+d.id+' (剩余使用:'+d.uses+')','ok');
+log('=== 物品 ('+j.items.length+') ===','ok');
+for(const it of j.items) log('  '+it.key+' x'+it.qty,'ok');
+}catch(e){log('读取库存失败: '+e,'err')}
+}
+
+// [已清理] 敌人HP操控/嗅探/批量秒杀等功能已删除（证实 SetClient_AddHpEnemy 不适用于骰子战斗敌人）
+
+document.getElementById('search').addEventListener('input',renderMethods);
+document.getElementById('catFilter').addEventListener('change',renderMethods);
+loadMethods();
+setInterval(checkStatus,3000);
+</script></body></html>
